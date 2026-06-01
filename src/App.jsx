@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { FiLink, FiUpload, FiZap, FiCheck, FiX, FiAlertCircle, FiImage } from 'react-icons/fi';
+import { MdRefresh } from 'react-icons/md';
 
 function App() {
   const [newsUrl, setNewsUrl] = useState('');
@@ -7,6 +9,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [dragActive, setDragActive] = useState(false);
 
   const handleImage = (event) => {
     const file = event.target.files[0];
@@ -16,6 +19,39 @@ function App() {
     setError('');
     const previewUrl = URL.createObjectURL(file);
     setImagePreview(previewUrl);
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      setImageFile(file);
+      setNewsUrl('');
+      setError('');
+      const previewUrl = URL.createObjectURL(file);
+      setImagePreview(previewUrl);
+    }
+  };
+
+  const resetForm = () => {
+    setNewsUrl('');
+    setImageFile(null);
+    setImagePreview('');
+    setResult(null);
+    setError('');
   };
 
   const handleSubmit = async (event) => {
@@ -69,79 +105,168 @@ function App() {
     <div className="page-shell">
       <div className="container">
         <header className="hero-card">
-          <div>
+          <div className="hero-content">
+            <div className="hero-icon">
+              <FiZap size={32} />
+            </div>
             <span className="eyebrow">VeritasAI - Detector de Fake News</span>
             <h1>Verifique notícias em segundos</h1>
-            <p>Cole o link ou faça upload do print e descubra se a notícia é veridica ou falsa.</p>
+            <p>Cole o link ou faça upload do print e descubra se a notícia é verídica ou falsa. Tecnologia IA em tempo real.</p>
           </div>
         </header>
 
         <main className="panel-grid">
           <section className="input-panel">
             <form className="form-card" onSubmit={handleSubmit}>
-              <label htmlFor="newsUrl">Link da notícia</label>
-              <input
-                id="newsUrl"
-                type="url"
-                placeholder="https://example.com/noticia"
-                value={newsUrl}
-                onChange={(event) => {
-                  setNewsUrl(event.target.value);
-                  setImageFile(null);
-                  setImagePreview('');
-                  setError('');
-                }}
-              />
+              <div className="form-section">
+                <div className="section-header">
+                  <FiLink className="section-icon" size={20} />
+                  <label htmlFor="newsUrl">Link da notícia</label>
+                </div>
+                <input
+                  id="newsUrl"
+                  type="url"
+                  placeholder="https://example.com/noticia"
+                  value={newsUrl}
+                  onChange={(event) => {
+                    setNewsUrl(event.target.value);
+                    setImageFile(null);
+                    setImagePreview('');
+                    setError('');
+                  }}
+                  className="url-input"
+                />
+              </div>
 
-              <span className="separator">ou</span>
+              <div className="separator-container">
+                <span className="separator">ou</span>
+              </div>
 
-              <label htmlFor="newsImage">Upload do print</label>
-              <input
-                id="newsImage"
-                type="file"
-                accept="image/*"
-                onChange={handleImage}
-              />
+              <div className="form-section">
+                <div className="section-header">
+                  <FiImage className="section-icon" size={20} />
+                  <label htmlFor="newsImage">Upload do print</label>
+                </div>
+                <div
+                  className={`upload-area ${dragActive ? 'drag-active' : ''}`}
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                >
+                  <input
+                    id="newsImage"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImage}
+                    className="file-input"
+                  />
+                  <div className="upload-content">
+                    <FiUpload size={28} className="upload-icon" />
+                    <p className="upload-text">Arraste e solte a imagem aqui</p>
+                    <p className="upload-hint">ou clique para selecionar</p>
+                  </div>
+                </div>
+              </div>
 
               {imagePreview && (
-                <div className="image-preview">
-                  <img src={imagePreview} alt="Preview do print" />
+                <div className="image-preview-container">
+                  <div className="preview-header">
+                    <span>Imagem selecionada</span>
+                    <button
+                      type="button"
+                      className="clear-btn"
+                      onClick={() => {
+                        setImageFile(null);
+                        setImagePreview('');
+                      }}
+                    >
+                      <FiX size={16} />
+                    </button>
+                  </div>
+                  <img src={imagePreview} alt="Preview do print" className="preview-image" />
                 </div>
               )}
 
-              {error && <div className="message error">{error}</div>}
+              {error && (
+                <div className="message error">
+                  <FiAlertCircle size={18} className="error-icon" />
+                  <span>{error}</span>
+                </div>
+              )}
 
               <button type="submit" className="action-button" disabled={loading}>
-                {loading ? 'Analisando...' : 'Detectar Fake News'}
+                {loading ? (
+                  <>
+                    <span className="spinner"></span>
+                    Analisando...
+                  </>
+                ) : (
+                  <>
+                    <FiZap size={18} />
+                    Detectar Fake News
+                  </>
+                )}
               </button>
             </form>
           </section>
 
           <section className="result-panel">
-            <div className="result-card">
+            <div className={`result-card ${result ? `result-${result.label.toLowerCase()}` : ''}`}>
               <div className="result-header">
-                <h2>Resultado</h2>
-                <span className="status-badge">{result ? result.label : 'Aguardando entrada'}</span>
+                <h2>Resultado da Análise</h2>
+                {result && (
+                  <span className={`status-badge badge-${result.label.toLowerCase()}`}>
+                    {result.label === 'Legítimo' ? <FiCheck size={16} /> : <FiX size={16} />}
+                    {result.label}
+                  </span>
+                )}
               </div>
 
               <div className="result-body">
                 {result ? (
-                  <>
-                    <p className="result-text"><strong>Confiança:</strong> {result.confidence}</p>
-                    <p>{result.details}</p>
-                  </>
+                  <div className="result-content">
+                    <div className="confidence-meter">
+                      <div className="meter-label">
+                        <span>Confiança da análise</span>
+                        <span className="confidence-value">{result.confidence}</span>
+                      </div>
+                      <div className={`meter-bar meter-${result.label.toLowerCase()}`}>
+                        <div 
+                          className="meter-fill"
+                          style={{ width: result.confidence }}
+                        ></div>
+                      </div>
+                    </div>
+                    <div className="result-details">
+                      <p>{result.details}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="reset-button"
+                      onClick={resetForm}
+                    >
+                      <MdRefresh size={16} />
+                      Fazer nova verificação
+                    </button>
+                  </div>
                 ) : (
-                  <p>Insira um link ou um print para verificar se a notícia é autêntica ou falsa.</p>
+                  <div className="empty-state">
+                    <div className="empty-icon">
+                      <FiAlertCircle size={40} />
+                    </div>
+                    <p>Insira um link ou um print para começar a análise</p>
+                  </div>
                 )}
               </div>
             </div>
 
             <div className="tips-card">
-              <h3>Dicas rápidas</h3>
+              <h3>💡 Dicas para melhores resultados</h3>
               <ul>
-                <li>Links diretos funcionam melhor.</li>
-                <li>Use prints claros e legíveis.</li>
-                <li>Conecte este front ao fluxo do n8n para receber resultados reais.</li>
+                <li><span className="tip-icon">✓</span> Links diretos funcionam melhor que encurtadores</li>
+                <li><span className="tip-icon">✓</span> Prints claros e completos aumentam a precisão</li>
+                <li><span className="tip-icon">✓</span> A IA analisa contexto, fonte e conteúdo</li>
               </ul>
             </div>
           </section>
